@@ -60,8 +60,8 @@
 
     input, select, textarea, button {
       width: 100%;
-      padding: 12px 14px;
-      margin-bottom: 15px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
       border: 1px solid #ccc;
       border-radius: 8px;
       font-size: 15px;
@@ -94,7 +94,41 @@
       cursor: not-allowed;
     }
 
-    /* Popup Modal */
+    /* Container ruangan */
+    #ruanganContainer {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;             /* jarak antar baris */
+      margin-bottom: 12px;
+      padding-left: 2px;
+    }
+
+    /* Label tiap checkbox */
+    #ruanganContainer label {
+      display: flex;
+      align-items: center;
+      gap: 8px;              /* jarak checkbox dengan teks */
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    /* Supaya checkbox tidak ikut width 100% */
+    #ruanganContainer input[type="checkbox"] {
+      width: auto !important;
+      margin: 0;
+      transform: scale(1.1); /* sedikit diperbesar biar enak dilihat */
+    }
+
+    #ruanganLainWrapper {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      width: 100%;
+      padding-left: 5px;
+    }
+
     .modal {
       display: none;
       position: fixed;
@@ -170,19 +204,19 @@
       <input type="text" id="hari" name="hari" readonly>
 
       <label>Lokasi Ruangan</label>
-      <select id="ruangan" name="ruangan" required>
-        <option value="">-- Pilih Ruangan --</option>
-        <option>VIP Kayu</option>
-        <option>VIP Hijau</option>
-        <option>VIP Putih</option>
-        <option>VIP Merah</option>
-        <option>VIP Biru</option>
-        <option>VIP Abu</option>
-        <option>VIP Pink</option>
-        <option value="lain">Yang lain</option>
-      </select>
-
-      <input type="text" id="ruanganLain" name="ruanganLain" placeholder="Tulis nama ruangan..." style="display:none;">
+      <div id="ruanganContainer">
+        <label><input type="checkbox" name="ruangan" value="VIP Kayu"> VIP Kayu</label>
+        <label><input type="checkbox" name="ruangan" value="VIP Hijau"> VIP Hijau</label>
+        <label><input type="checkbox" name="ruangan" value="VIP Putih"> VIP Putih</label>
+        <label><input type="checkbox" name="ruangan" value="VIP Merah"> VIP Merah</label>
+        <label><input type="checkbox" name="ruangan" value="VIP Biru"> VIP Biru</label>
+        <label><input type="checkbox" name="ruangan" value="VIP Abu"> VIP Abu</label>
+        <label><input type="checkbox" name="ruangan" value="VIP Pink"> VIP Pink</label>
+        <label><input type="checkbox" name="ruangan" value="lain" id="lainCheckbox"> Yang Lain</label>
+      </div>
+      <div id="ruanganLainWrapper">
+        <input type="text" id="ruanganLain" name="ruanganLain" placeholder="Tulis nama ruangan lain...">
+      </div>
 
       <label>Jam Mulai</label>
       <input type="time" id="jamMulai" name="jamMulai" required>
@@ -209,7 +243,6 @@
     </form>
   </div>
 
-  <!-- Modal Popup -->
   <div id="popupModal" class="modal">
     <div id="popupContent" class="modal-content">
       <h3 id="popupTitle"></h3>
@@ -219,28 +252,23 @@
   </div>
 
   <script>
-    const scriptURL = "https://script.google.com/macros/s/AKfycbx4GXMAl_3X05AU9rplvkyODSKYtQw0TMZoNdOFHlyIqRwjclkpbAnv2GU9y_74TTEsQw/exec";
+    const scriptURL = "https://script.google.com/macros/s/AKfycbw5I2yPMqRFWwyvCNzdIFHxVpVo4BSDSJSTpBYX4RRXXMZ93yIhA8p070v0hJnV9RBdoA/exec";
 
     const tanggalInput = document.getElementById("tanggal");
     const hariInput = document.getElementById("hari");
-    const ruanganSelect = document.getElementById("ruangan");
+    const lainCheckbox = document.getElementById("lainCheckbox");
     const ruanganLainInput = document.getElementById("ruanganLain");
+    const ruanganLainWrapper = document.getElementById("ruanganLainWrapper");
 
     tanggalInput.addEventListener("change", () => {
       const tanggal = new Date(tanggalInput.value);
       hariInput.value = !isNaN(tanggal) ? tanggal.toLocaleDateString("id-ID", { weekday: "long" }) : "";
     });
 
-    ruanganSelect.addEventListener("change", () => {
-      if (ruanganSelect.value === "lain") {
-        ruanganLainInput.style.display = "block";
-        ruanganLainInput.required = true;
-        ruanganLainInput.focus();
-      } else {
-        ruanganLainInput.style.display = "none";
-        ruanganLainInput.required = false;
-        ruanganLainInput.value = "";
-      }
+    lainCheckbox.addEventListener("change", () => {
+      ruanganLainWrapper.style.display = lainCheckbox.checked ? "flex" : "none";
+      ruanganLainInput.required = lainCheckbox.checked;
+      if (!lainCheckbox.checked) ruanganLainInput.value = "";
     });
 
     function showPopup(type, title, message) {
@@ -266,12 +294,17 @@
       const jamMulai = document.getElementById("jamMulai").value;
       const jamSelesai = document.getElementById("jamSelesai").value;
 
+      const selectedRooms = Array.from(document.querySelectorAll('input[name="ruangan"]:checked')).map(cb => cb.value);
+      const ruanganValue = selectedRooms.includes("lain")
+        ? [...selectedRooms.filter(r => r !== "lain"), ruanganLainInput.value].join(", ")
+        : selectedRooms.join(", ");
+
       const formData = {
         email: document.getElementById("email").value,
         tanggalMulai: tanggal + " " + jamMulai,
         tanggalSelesai: tanggal + " " + jamSelesai,
         hari: document.getElementById("hari").value,
-        ruangan: ruanganSelect.value === "lain" ? ruanganLainInput.value : ruanganSelect.value,
+        ruangan: ruanganValue,
         pax: document.getElementById("pax").value,
         nama: document.getElementById("nama").value,
         nohp: document.getElementById("nohp").value,
